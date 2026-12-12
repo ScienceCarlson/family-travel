@@ -67,3 +67,34 @@ td.warn{color:var(--warn);font-weight:600}
 .priv.open{border-style:solid;color:var(--text)}
 footer{color:var(--muted);font-size:.85rem;padding-top:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
 @media (max-width:700px){.rows li{grid-template-columns:1fr;gap:2px}.grid2,.stops{grid-template-columns:1fr}.props{grid-template-columns:1fr}.props dt{margin-top:6px}table{font-size:.88rem}h1{font-size:1.35rem}}
+
+.mapsec{margin-top:8px}
+.map{height:440px;border:1px solid var(--border);border-radius:12px;overflow:hidden;z-index:0;background:var(--card)}
+.mapnote{margin:14px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:8px 0 0;font-size:.9rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.pin-wrap{background:none;border:0}
+.pin{display:block;width:22px;height:22px;box-sizing:border-box;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.pin.inline{display:inline-block;width:16px;height:16px;border-width:2px;box-shadow:0 0 0 1px var(--border)}
+.pin.booked{background:#0e7490;border-radius:50%}
+.pin.idea{background:#f59e0b;transform:rotate(45deg);border-radius:4px;width:18px;height:18px;margin:2px}
+.pin.idea.inline{width:13px;height:13px;margin:0 2px}
+.pin.picked{background:#0e7490;border-radius:50%;width:26px;height:26px;margin:-2px;box-shadow:0 0 0 3px rgba(14,116,144,.35),0 1px 4px rgba(0,0,0,.55)}
+.pin.picked.inline{width:16px;height:16px;margin:0}
+.pin.dim{background:#9aa5ab;border-radius:50%;width:16px;height:16px;margin:3px;border-width:2px;opacity:.75}
+.pin.dim.inline{margin:0}
+.pop{font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#11181c}
+.pop strong{display:block;margin-bottom:2px}
+.pop .muted{color:#5b6770}
+.pop a{color:#0b6a82}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:0 8px;border-radius:999px;margin-bottom:2px}
+.tag.booked{background:#d4eef3;color:#0b5568}.tag.idea{background:#fdecc8;color:#8a5200}
+.routelinks{margin:0 0 8px;padding-left:20px}
+.leaflet-container{font:inherit}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}}
+:root[data-theme=dark] .leaflet-control-attribution{background:rgba(18,29,32,.8);color:#9aa9ae}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-control-attribution{background:rgba(18,29,32,.8);color:#9aa9ae}}
+:root[data-theme=dark] .leaflet-control-attribution a{color:#5fc3d8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-control-attribution a{color:#5fc3d8}}
+@media (max-width:700px){.map{height:340px}}

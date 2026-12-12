@@ -3,7 +3,7 @@
   var LS_KEY = "carlson-travel-key";
   var THEME_KEY = "carlson-travel-theme";
   var secrets = null;
-  var state = { tab: "heads", kind: "all", day: "all", tag: "all", preset: "bb", picked: PRESETS[1].picks.slice() };
+  var state = { fit: "all", tab: "heads", kind: "all", day: "all", tag: "all", preset: "bb", picked: PRESETS[1].picks.slice() };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   // Escape text, then turn [[key]] tokens into private slots.
@@ -107,6 +107,84 @@
     return { days: days, driveTotal: driveTotal };
   }
 
+  // ---------- maps ----------
+  var map = null;
+  function gmapsPlace(lat, lng) { return "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng; }
+  function popupHtml(title, lines, lat, lng) {
+    return '<div class="pop"><strong>' + esc(title) + "</strong>" + lines.filter(Boolean).map(function (l) { return "<div>" + l + "</div>"; }).join("") +
+      '<div><a href="' + gmapsPlace(lat, lng) + '" target="_blank" rel="noopener">Open in Google Maps</a></div></div>';
+  }
+  function pinIcon(cls) { return L.divIcon({ className: "pin-wrap", html: '<span class="pin ' + cls + '"></span>', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] }); }
+  function newMap() {
+    if (map) { map.remove(); map = null; }
+    var el = $("map"); if (!el) return null;
+    if (typeof L === "undefined") { el.innerHTML = '<p class="muted" style="padding:16px">The map could not load. Check your connection.</p>'; return null; }
+    map = L.map(el, { scrollWheelZoom: false, tap: true });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+    return map;
+  }
+  function hawaiiPins() {
+    var ids = state.day === "all" ? DAYS.map(function (d) { return d.id; }) : [state.day], out = [];
+    ids.forEach(function (id) {
+      var dl = DAYS.filter(function (d) { return d.id === id; })[0];
+      (DAY_PINS[id] || []).forEach(function (pin) { var pl = PLACES[pin.p]; out.push({ pl: pl, pin: pin, day: dl ? dl.label : id }); });
+    });
+    // merge identical place+kind across days into one pin with several lines
+    var merged = {};
+    out.forEach(function (o) {
+      var key = o.pin.p + "|" + o.pin.kind + "|" + (o.pin.name || "");
+      if (!merged[key]) merged[key] = { pl: o.pl, kind: o.pin.kind, name: o.pin.name || o.pl.name, items: [] };
+      merged[key].items.push({ day: o.day, when: o.pin.when, note: o.pin.note });
+    });
+    return Object.keys(merged).map(function (k) { return merged[k]; });
+  }
+  function drawHawaii() {
+    var m = newMap(); if (!m) return;
+    var pins = hawaiiPins(), pts = [];
+    pins.forEach(function (p) {
+      var lines = p.items.map(function (i) { return esc(i.day) + (i.when ? " · " + esc(i.when) : "") + (i.note ? '<br><span class="muted">' + esc(i.note) + "</span>" : ""); });
+      lines.unshift('<span class="tag ' + p.kind + '">' + (p.kind === "booked" ? "Booked" : "Idea") + "</span>");
+      var mk = L.marker([p.pl.lat, p.pl.lng], { icon: pinIcon(p.kind), title: p.name, zIndexOffset: p.kind === "booked" ? 500 : 0, keyboard: true }).addTo(m);
+      mk.bindPopup(popupHtml(p.name, lines, p.pl.lat, p.pl.lng), { maxWidth: 260 });
+      if (state.fit === "all" || state.fit === p.pl.isl) pts.push([p.pl.lat, p.pl.lng]);
+    });
+    if (!pts.length) pins.forEach(function (p) { pts.push([p.pl.lat, p.pl.lng]); });
+    if (pts.length === 1) m.setView(pts[0], 14); else m.fitBounds(L.latLngBounds(pts), { padding: [34, 34], maxZoom: 15 });
+    $("pincount").textContent = pins.filter(function (p) { return p.kind === "booked"; }).length + " booked and " + pins.filter(function (p) { return p.kind === "idea"; }).length + " idea pins shown";
+  }
+  function routeLinks(picks) {
+    var chunks = [], i = 0, MAXPTS = 11; // origin + 9 waypoints + destination
+    while (i < picks.length - 1) { var c = picks.slice(i, i + MAXPTS); chunks.push(c); i += MAXPTS - 1; }
+    return chunks.map(function (c) {
+      var ll = function (s) { return s.lat + "," + s.lon; };
+      var u = "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + ll(c[0]) + "&destination=" + ll(c[c.length - 1]);
+      if (c.length > 2) u += "&waypoints=" + c.slice(1, -1).map(ll).join("%7C");
+      return { url: u, from: c[0], to: c[c.length - 1], n: c.length };
+    });
+  }
+  function drawEast() {
+    var m = newMap(); if (!m) return;
+    var picked = state.picked, pts = [], line = [], visible = {};
+    STOPS.forEach(function (s) {
+      var on = picked.indexOf(s.id) >= 0, match = state.tag === "all" || s.tags.indexOf(state.tag) >= 0;
+      if (!match && !on) return;
+      visible[s.id] = 1;
+      var lines = ['<span class="tag ' + (on ? "booked" : "idea") + '">' + (on ? "On your route" : "Not picked") + "</span>", esc(s.tags.join(" · ")), esc(s.what), '<span class="muted">Pin: ' + esc(s.site || s.name) + "</span>"];
+      var mk = L.marker([s.lat, s.lon], { icon: pinIcon(on ? "picked" : "dim"), title: s.name, zIndexOffset: on ? 500 : 0, keyboard: true, opacity: on ? 1 : 0.8 }).addTo(m);
+      mk.bindPopup(popupHtml(s.name, lines, s.lat, s.lon), { maxWidth: 270 });
+      pts.push([s.lat, s.lon]);
+    });
+    STOPS.forEach(function (s) { if (picked.indexOf(s.id) >= 0) line.push([s.lat, s.lon]); });
+    if (line.length > 1) L.polyline(line, { color: "#0e7490", weight: 4, opacity: 0.85, dashArray: "8 8" }).addTo(m);
+    var fit = pts;
+    if (fit.length === 1) m.setView(fit[0], 9); else if (fit.length) m.fitBounds(L.latLngBounds(fit), { padding: [30, 30] });
+  }
+  function drawMap() {
+    if (state.tab === "hawaii") { if ($("map")) drawHawaii(); }
+    else if (state.tab === "east") { if ($("map")) drawEast(); }
+    else if (map) { map.remove(); map = null; }
+  }
+
   // ---------- views ----------
   function rows(list) {
     return '<ul class="rows">' + list.map(function (r) {
@@ -127,6 +205,23 @@
   }
   function figure(src, alt, cap) { return '<figure><img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy"><figcaption>' + esc(cap) + "</figcaption></figure>"; }
 
+  function hawaiiMapBlock() {
+    if (state.day === "d21") return '<p class="muted mapnote">No map pins on Sunday: it is a flying day, Seattle to Minneapolis.</p>';
+    return '<section class="mapsec"><h2>Map</h2>' + seg("fit", [["all", "Fit all"], ["oahu", "Oʻahu"], ["maui", "Maui"]], state.fit) +
+      '<div id="map" class="map" role="region" aria-label="Map of this trip\'s pins"></div>' +
+      '<div class="legend"><span><i class="pin booked inline"></i> Booked</span><span><i class="pin idea inline"></i> Idea</span><span id="pincount" class="muted"></span></div></section>';
+  }
+  function eastMapBlock() {
+    var picks = STOPS.filter(function (s) { return state.picked.indexOf(s.id) >= 0; });
+    var links = routeLinks(picks);
+    var html = '<section class="mapsec"><h2>Map</h2><div id="map" class="map" role="region" aria-label="Map of road trip stops"></div>' +
+      '<div class="legend"><span><i class="pin picked inline"></i> On your route</span><span><i class="pin dim inline"></i> Not picked</span><span class="muted">Dashed line: your picks, south to north</span></div>';
+    if (links.length === 1) html += '<p>' + link(links[0].url, "Open whole route in Google Maps") + ' <span class="muted">(' + picks.length + " stops, driving)</span></p>";
+    else if (links.length > 1) html += "<p>Google Maps takes about 9 stops between start and end, so this route is split into " + links.length + " links, each starting where the last ended:</p><ul class=\"routelinks\">" +
+      links.map(function (l, i) { return "<li>" + link(l.url, "Part " + (i + 1) + ": " + esc(l.from.name) + " → " + esc(l.to.name)) + ' <span class="muted">(' + l.n + " stops)</span></li>"; }).join("") + "</ul>";
+    else html += '<p class="muted">Pick at least two stops to get a route link.</p>';
+    return html + "</section>";
+  }
   function viewHeads() {
     return '<p class="intro">Everything flagged while building this, in the order to deal with it.</p>' + HEADSUP.map(function (g) {
       return '<section><h2>' + esc(g.group) + "</h2>" + rows(g.items.map(function (i) {
@@ -153,6 +248,7 @@
     return figure("img/waikiki.jpg", "Waikiki Beach curving toward Diamond Head", "Waikiki and Diamond Head") +
       '<div class="callout"><strong>Still to book.</strong> See the Heads up tab for every deadline, in order. Booked items come from the confirmation emails and the Hawaii trip doc; ideas are optional. All island times are HST.</div>' +
       select("day", "Show", [["all", "All 10 days"]].concat(DAYS.map(function (d) { return [d.id, d.label]; })), state.day) +
+      hawaiiMapBlock() +
       days.map(function (d) {
         var kid = [];
         if (d.alex) kid.push({ lead: "For Alex", title: "Battle story", detail: d.alex });
@@ -172,7 +268,7 @@
       "<section><h2>Pick the stops you like</h2><p>Turn stops on or off and the rough plan below rebuilds itself, south to north. Pick what grabs you and the real itinerary, hotels and perks get built around it. One easy shape: fly into Charleston or DC, drive north, and fly home from New York or Boston.</p>" +
       '<div class="grid2">' + select("preset", "Start from a sample", PRESETS.map(function (p) { return [p.id, p.label]; }).concat([["custom", "My own picks"]]), state.preset) +
       select("tag", "Show stops for", [["all", "Everyone"], ["Hamilton", "Hamilton"], ["Battles", "Battles (Alex)"], ["Women's rights & art", "Women's rights & art (Cece)"], ["Fun for all", "Fun for all"]], state.tag) + "</div></section>" +
-      "<section><h2>Stops <span class=\"muted\">· " + state.picked.length + " picked</span></h2><div class=\"stops\">" +
+      eastMapBlock() + "<section><h2>Stops <span class=\"muted\">· " + state.picked.length + " picked</span></h2><div class=\"stops\">" +
       shown.map(function (s) {
         var on = state.picked.indexOf(s.id) >= 0;
         var len = s.days >= 1 ? s.days + (s.days === 1 ? " day" : " days") : s.days === 0.5 ? "half day" : "quick stop";
@@ -187,6 +283,7 @@
     document.querySelectorAll(".tabs button").forEach(function (b) { var on = b.getAttribute("data-tab") === state.tab; b.className = on ? "on" : ""; b.setAttribute("aria-selected", on); });
     var v = state.tab === "heads" ? viewHeads() : state.tab === "perks" ? viewPerks() : state.tab === "hawaii" ? viewHawaii() : viewEast();
     $("view").innerHTML = v;
+    drawMap();
   }
 
   document.addEventListener("click", function (e) {
