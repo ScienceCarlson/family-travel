@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carlson Family Travel</title>
+<meta name="description" content="Carlson family travel: perks and rewards, the Hawaii itinerary and East Coast road trip ideas.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e7490" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1416" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Family Travel">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>(function(){try{var t=localStorage.getItem("carlson-travel-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="titlerow">
+    <div>
+      <h1>Carlson family travel</h1>
+      <p class="meta">Adam · Emily · Cece (16) · Alex (13) · Woodbury, MN</p>
+    </div>
+    <button id="themebtn" class="btn quiet" type="button" aria-label="Switch light or dark">◐</button>
+  </div>
+  <div id="lockbar" class="lockbar"></div>
+  <nav class="tabs" role="tablist">
+    <button type="button" data-tab="heads">Heads up</button>
+    <button type="button" data-tab="perks">Perks &amp; rewards</button>
+    <button type="button" data-tab="hawaii">Hawaii · Mar 12–21</button>
+    <button type="button" data-tab="east">East Coast road trip</button>
+  </nav>
+</header>
+<main id="view"></main>
+<footer><p>Made by Grok Bot on Dec 12, 2026. <span id="credits"></span></p></footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
