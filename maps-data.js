@@ -109,6 +109,12 @@ const STOP_GEO = {
   sf:   [42.9108, -76.8002, "Women's Rights National Historical Park"],
   aub:  [42.9115, -76.5637, "Harriet Tubman Home"],
   con:  [42.4489, -71.2754, "Minute Man Visitor Center"],
-  bos:  [42.3600, -71.0562, "Faneuil Hall (Freedom Trail)"]
+  bos:  [42.3600, -71.0562, "Faneuil Hall (Freedom Trail)"],
+  capitol:  [38.8897, -77.0089, "U.S. Capitol (Visitor Center, East Front)"],
+  loc:      [38.8886, -77.0047, "Library of Congress, Thomas Jefferson Building"],
+  folger:   [38.8894, -77.0031, "Folger Shakespeare Library"],
+  poehouse: [39.2913, -76.6331, "Poe House, 203 N Amity St"],
+  poegrave: [39.2899, -76.6233, "Westminster Burying Ground"],
+  baltlit:  [39.2876, -76.6418, "H.L. Mencken House, Union Square"]
 };
 STOPS.forEach(function (s) { var g = STOP_GEO[s.id]; if (g) { s.lat = g[0]; s.lon = g[1]; s.site = g[2]; } });

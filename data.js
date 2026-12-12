@@ -156,9 +156,15 @@ const STOPS = [
   { id: "ric", name: "Richmond, VA", tags: ["Battles"], days: 1, lat: 37.54, lon: -77.44, what: "American Civil War Museum in the Confederate capital", href: "https://acwm.org/" },
   { id: "fred", name: "Fredericksburg, VA", tags: ["Battles"], days: 0.5, lat: 38.3, lon: -77.46, what: "Four major Civil War battlefields in one park", href: "https://www.nps.gov/frsp/index.htm" },
   { id: "dc", name: "Washington, DC", tags: ["Battles", "Women's rights & art", "Fun for all"], days: 3, lat: 38.89, lon: -77.03, what: "National Museum of Women in the Arts (Frida Kahlo, Mary Cassatt), Belmont-Paul suffrage HQ, Smithsonians, Ford's Theatre", href: "https://nmwa.org/" },
+  { id: "capitol", name: "U.S. Capitol tour (Capitol Visitor Center), DC", tags: ["Fun for all"], days: 0.25, lat: 38.8897, lon: -77.0089, what: "Free guided tour through the Capitol Visitor Center; reserve timed-entry passes at visitthecapitol.gov (same-day passes may be available) or ask your Minnesota representative's or senators' office about a staff-led tour; open Mon–Sat 8:30 AM–4:30 PM, last tour 3:20 PM, closed Sunday; security screening, and food and drinks aren't allowed in", href: "https://www.visitthecapitol.gov/visit/book-a-tour" },
+  { id: "loc", name: "Library of Congress, Thomas Jefferson Building, DC", tags: ["Authors", "Fun for all"], days: 0.25, lat: 38.8886, lon: -77.0047, what: "Next to the Capitol, so pair it with the Capitol tour; free, with free timed-entry tickets required; open Tue–Sat 10 AM–5 PM (late to 8 PM Thursdays), closed Sun and Mon; the Great Hall and the Main Reading Room overlook", href: "https://www.loc.gov/visit/" },
+  { id: "folger", name: "Folger Shakespeare Library, DC", tags: ["Authors"], days: 0.25, lat: 38.8894, lon: -77.0031, what: "Across from the Library of Congress; the world's largest Shakespeare collection, with exhibitions, a theater and gardens; open Tue–Sun 11 AM–6 PM, Fridays until 9 PM", href: "https://www.folger.edu/visit/" },
+  { id: "poehouse", name: "Edgar Allan Poe House & Museum, Baltimore", tags: ["Authors"], days: 0.25, lat: 39.2913, lon: -76.6331, what: "203 N Amity St, the small brick house where Poe lived 1833–1835; Visit Baltimore lists self-guided private tours by reservation", href: "https://baltimore.org/listings/edgar-allan-poe-house-and-museum/" },
+  { id: "poegrave", name: "Poe's grave, Westminster Hall & Burying Ground, Baltimore", tags: ["Authors", "Battles"], days: 0.25, lat: 39.2899, lon: -76.6233, what: "Poe's grave, plus generals of the Revolution and War of 1812; burying ground open daily 9 AM–5 PM, weather permitting. Legend: a mysterious \"Poe Toaster\" left cognac and roses at his grave every Jan 19 for decades, last in 2009", href: "https://www.westminsterhall.org/tours" },
+  { id: "baltlit", name: "Baltimore literary stops: Mencken, Fitzgerald, Douglass", tags: ["Authors"], days: 0.5, lat: 39.2876, lon: -76.6418, what: "H.L. Mencken House at 1524 Hollins St on Union Square; F. Scott Fitzgerald's 1930s Baltimore years; Frederick Douglass-Isaac Myers Maritime Park in Fells Point. Pin is the Mencken House", href: "https://en.wikipedia.org/wiki/H._L._Mencken_House" },
   { id: "hafe", name: "Harpers Ferry, WV", tags: ["Battles", "Fun for all"], days: 0.5, lat: 39.32, lon: -77.73, what: "John Brown's Fort, scene of the 1859 raid that pushed the country toward war; river town hikes", href: "https://www.nps.gov/hafe/index.htm" },
-  { id: "anti", name: "Antietam, MD", tags: ["Battles"], days: 0.5, lat: 39.47, lon: -77.74, what: "Sept 17, 1862: still the bloodiest day in American history (22,726 killed, wounded or missing)", href: "https://www.nps.gov/anti/index.htm" },
-  { id: "gett", name: "Gettysburg, PA", tags: ["Battles"], days: 1, lat: 39.83, lon: -77.23, what: "July 1–3, 1863, the turning point in the East; Pickett's Charge and Little Round Top", href: "https://www.nps.gov/gett/index.htm" },
+  { id: "anti", name: "Antietam, MD", must: true, tags: ["Battles"], days: 0.5, lat: 39.47, lon: -77.74, what: "Sept 17, 1862: still the bloodiest day in American history (22,726 killed, wounded or missing)", href: "https://www.nps.gov/anti/index.htm" },
+  { id: "gett", name: "Gettysburg, PA", must: true, tags: ["Battles"], days: 1, lat: 39.83, lon: -77.23, what: "July 1–3, 1863, the turning point in the East; Pickett's Charge and Little Round Top", href: "https://www.nps.gov/gett/index.htm" },
   { id: "her", name: "Hershey, PA", tags: ["Fun for all"], days: 0.5, lat: 40.29, lon: -76.65, what: "Hershey's Chocolate World", href: "https://www.chocolateworld.com/" },
   { id: "vafo", name: "Valley Forge, PA", tags: ["Hamilton", "Battles"], days: 0.5, lat: 40.1, lon: -75.44, what: "The Continental Army's hard winter of 1777–78, with Hamilton on Washington's staff", href: "https://www.nps.gov/vafo/index.htm" },
   { id: "phl", name: "Philadelphia, PA", tags: ["Hamilton", "Fun for all", "Women's rights & art"], days: 2, lat: 39.95, lon: -75.15, what: "Independence Hall, Museum of the American Revolution, the Philadelphia Museum of Art (and the Rocky steps)", href: "https://www.nps.gov/inde/index.htm" },
@@ -179,7 +185,10 @@ const PRESETS = [
   { id: "full", label: "Charleston to Boston", picks: ["chs", "york", "dc", "anti", "gett", "phl", "weeh", "nyc", "bos"] },
   { id: "women", label: "Women's rights & Hamilton: NYC to upstate", picks: ["weeh", "nyc", "alb", "roc", "sf", "aub", "bos"] },
 ];
-
+const MUST = STOPS.filter(function (s) { return s.must; }).map(function (s) { return s.id; });
+// Must-visit stops are always part of the picks, in route order.
+function withMust(ids) { return STOPS.filter(function (s) { return s.must || ids.indexOf(s.id) >= 0; }).map(function (s) { return s.id; }); }
+PRESETS.forEach(function (p) { p.picks = withMust(p.picks); });
 
 // Heads-up flags. tone: "warn" for things that break a day or cost money if missed.
 const HEADSUP = [

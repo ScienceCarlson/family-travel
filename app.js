@@ -3,7 +3,7 @@
   var LS_KEY = "carlson-travel-key";
   var THEME_KEY = "carlson-travel-theme";
   var secrets = null;
-  var state = { fit: "all", tab: "heads", kind: "all", day: "all", tag: "all", preset: "bb", picked: PRESETS[1].picks.slice() };
+  var state = { fit: "all", tab: "heads", kind: "all", day: "all", tag: "all", preset: "bb", picked: withMust(PRESETS[1].picks) };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   // Escape text, then turn [[key]] tokens into private slots.
@@ -169,8 +169,8 @@
       var on = picked.indexOf(s.id) >= 0, match = state.tag === "all" || s.tags.indexOf(state.tag) >= 0;
       if (!match && !on) return;
       visible[s.id] = 1;
-      var lines = ['<span class="tag ' + (on ? "booked" : "idea") + '">' + (on ? "On your route" : "Not picked") + "</span>", esc(s.tags.join(" · ")), esc(s.what), '<span class="muted">Pin: ' + esc(s.site || s.name) + "</span>"];
-      var mk = L.marker([s.lat, s.lon], { icon: pinIcon(on ? "picked" : "dim"), title: s.name, zIndexOffset: on ? 500 : 0, keyboard: true, opacity: on ? 1 : 0.8 }).addTo(m);
+      var lines = ['<span class="tag ' + (on ? "booked" : "idea") + '">' + (s.must ? "★ Must visit" : on ? "On your route" : "Not picked") + "</span>", esc(s.tags.join(" · ")), esc(s.what), '<span class="muted">Pin: ' + esc(s.site || s.name) + "</span>"];
+      var mk = L.marker([s.lat, s.lon], { icon: pinIcon(s.must ? "must" : on ? "picked" : "dim"), title: s.name, zIndexOffset: on ? 500 : 0, keyboard: true, opacity: on ? 1 : 0.8 }).addTo(m);
       mk.bindPopup(popupHtml(s.name, lines, s.lat, s.lon), { maxWidth: 270 });
       pts.push([s.lat, s.lon]);
     });
@@ -215,7 +215,7 @@
     var picks = STOPS.filter(function (s) { return state.picked.indexOf(s.id) >= 0; });
     var links = routeLinks(picks);
     var html = '<section class="mapsec"><h2>Map</h2><div id="map" class="map" role="region" aria-label="Map of road trip stops"></div>' +
-      '<div class="legend"><span><i class="pin picked inline"></i> On your route</span><span><i class="pin dim inline"></i> Not picked</span><span class="muted">Dashed line: your picks, south to north</span></div>';
+      '<div class="legend"><span><i class="pin picked inline"></i> On your route</span><span><i class="pin dim inline"></i> Not picked</span><span><i class="pin must inline"></i> ★ Must visit (always included)</span><span class="muted">Dashed line: your picks, south to north</span></div>';
     if (links.length === 1) html += '<p>' + link(links[0].url, "Open whole route in Google Maps") + ' <span class="muted">(' + picks.length + " stops, driving)</span></p>";
     else if (links.length > 1) html += "<p>Google Maps takes about 9 stops between start and end, so this route is split into " + links.length + " links, each starting where the last ended:</p><ul class=\"routelinks\">" +
       links.map(function (l, i) { return "<li>" + link(l.url, "Part " + (i + 1) + ": " + esc(l.from.name) + " → " + esc(l.to.name)) + ' <span class="muted">(' + l.n + " stops)</span></li>"; }).join("") + "</ul>";
@@ -267,12 +267,12 @@
     return figure("img/gettysburg.jpg", "A cannon overlooking the fields at Gettysburg", "Gettysburg battlefield") +
       "<section><h2>Pick the stops you like</h2><p>Turn stops on or off and the rough plan below rebuilds itself, south to north. Pick what grabs you and the real itinerary, hotels and perks get built around it. One easy shape: fly into Charleston or DC, drive north, and fly home from New York or Boston.</p>" +
       '<div class="grid2">' + select("preset", "Start from a sample", PRESETS.map(function (p) { return [p.id, p.label]; }).concat([["custom", "My own picks"]]), state.preset) +
-      select("tag", "Show stops for", [["all", "Everyone"], ["Hamilton", "Hamilton"], ["Battles", "Battles (Alex)"], ["Women's rights & art", "Women's rights & art (Cece)"], ["Fun for all", "Fun for all"]], state.tag) + "</div></section>" +
+      select("tag", "Show stops for", [["all", "Everyone"], ["Hamilton", "Hamilton"], ["Battles", "Battles (Alex)"], ["Women's rights & art", "Women's rights & art (Cece)"], ["Fun for all", "Fun for all"], ["Authors", "Authors & literature"]], state.tag) + "</div></section>" +
       eastMapBlock() + "<section><h2>Stops <span class=\"muted\">· " + state.picked.length + " picked</span></h2><div class=\"stops\">" +
       shown.map(function (s) {
         var on = state.picked.indexOf(s.id) >= 0;
         var len = s.days >= 1 ? s.days + (s.days === 1 ? " day" : " days") : s.days === 0.5 ? "half day" : "quick stop";
-        return '<div class="stop' + (on ? " on" : "") + '"><label class="switch"><input type="checkbox" data-stop="' + s.id + '"' + (on ? " checked" : "") + '><span class="knob"></span><span class="sname">' + esc(s.name) + '</span></label><p class="detail">' + esc(s.tags.join(" · ")) + " · " + len + ". " + esc(s.what) + ". " + link(s.href, "More") + "</p></div>";
+        return '<div class="stop' + (on ? " on" : "") + '"><label class="switch"><input type="checkbox" data-stop="' + s.id + '"' + (on ? " checked" : "") + (s.must ? " disabled" : "") + '><span class="knob"></span><span class="sname">' + esc(s.name) + '</span>' + (s.must ? '<span class="mustbadge">★ Must visit</span>' : "") + '</label><p class="detail">' + esc(s.tags.join(" · ")) + " · " + len + ". " + esc(s.what) + ". " + link(s.href, "More") + "</p></div>";
       }).join("") + "</div></section>" +
       (plan.days.length ? "<section><h2>Your rough plan · about " + plan.days.length + ' days</h2><p class="caption">About ' + Math.round(plan.driveTotal) + " hours of driving in all. Drive times are straight-line estimates, before traffic and stops.</p>" +
         rows(plan.days.map(function (d, i) { return { lead: "Day " + (i + 1), title: d.stops.length ? d.stops.join("  +  ") : "Driving day", detail: (d.drive.length ? "Drive " + d.drive.join(", then ") + " · " : "") + "Sleep in " + d.sleep }; })) + "</section>" : "");
@@ -297,13 +297,13 @@
     var el = e.target;
     if (el.matches("[data-sel]")) {
       var n = el.getAttribute("data-sel"), v = el.value;
-      if (n === "preset") { state.preset = v; var p = PRESETS.find(function (x) { return x.id === v; }); if (p) state.picked = p.picks.slice(); }
+      if (n === "preset") { state.preset = v; var p = PRESETS.find(function (x) { return x.id === v; }); if (p) state.picked = withMust(p.picks); }
       else state[n] = v;
       render();
     } else if (el.matches("[data-stop]")) {
       var id = el.getAttribute("data-stop"); state.preset = "custom";
       if (el.checked) { var set = state.picked.concat([id]); state.picked = STOPS.filter(function (s) { return set.indexOf(s.id) >= 0; }).map(function (s) { return s.id; }); }
-      else state.picked = state.picked.filter(function (x) { return x !== id; });
+      else if (MUST.indexOf(id) < 0) state.picked = state.picked.filter(function (x) { return x !== id; });
       render();
     }
   });
